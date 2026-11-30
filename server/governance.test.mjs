@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+test('governance: nominative grants, immutable transmission, actual metrics and dated authority history',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'ejp-governance-'));process.env.EJP_DATA_DIR=dir;
+ const {entities,db}=await import('./store.mjs');const {executeGovernanceOperation:run}=await import('./governance.mjs');
+ const bureau={id:'bureau-fixture',account_status:'active',roles:['bureau'],ejp_permissions:{canViewAllEJPData:true,canManagePilotageDecisions:true}};
+ const authority={...bureau,id:'authority-fixture',roles:['bergere']};
+ const readOnly={...bureau,id:'reader-fixture',ejp_permissions:{canViewAllEJPData:true}};
+ const rejected=(fn,status)=>assert.rejects(fn,e=>e.status===status);
+ try{
+  await rejected(()=>run('getGovernanceWorkspace',{}, {id:'admin',roles:['admin'],account_status:'active'}),403);
+  await rejected(()=>run('saveGovernanceReport',{period_start:'2026-11-01',period_end:'2026-11-30',status:'draft'},readOnly),403);
+  await rejected(()=>run('saveGovernanceReport',{period_start:'2026-99-99',period_end:'2026-11-30',status:'draft'},bureau),400);
+  const fij=await entities.FIJ.create({name:'FIJ Gouvernance test'});
+  await entities.FijMember.create({fij_id:fij.id,full_name:'Personne fixture',is_active:true});
+  await entities.FijEvangelization.create({fij_id:fij.id,date:'2026-11-24',count:7});
+  await entities.FijIntegration.create({fij_id:fij.id,member_id:'one',date:'2026-11-24',consent:true,status:'accepted'});
+  await entities.FijIntegration.create({fij_id:fij.id,member_id:'one',date:'2026-11-24',consent:true,status:'accepted'});
+  const draft=await entities.FijSummaryReport.create({fij_id:fij.id,status:'draft',facts:{evangelized:999}});
+  await rejected(()=>run('saveGovernanceReport',{period_start:'2026-11-01',period_end:'2026-11-30',status:'submitted',source_ids:[draft.id]},bureau),400);
+  const source=await entities.FijSummaryReport.create({fij_id:fij.id,status:'submitted',facts:{evangelized:7,accompanying:1,integrated:1},period_start:'2026-11-01',period_end:'2026-11-30',observations:'Source originale'});
+  const report=(await run('saveGovernanceReport',{period_start:'2026-11-01',period_end:'2026-11-30',status:'submitted',source_ids:[source.id],observations:'Regard du Bureau',bureau_decisions:'Poursuivre'},bureau)).report;
+  assert.equal(report.submitted_by,bureau.id);assert.equal(report.source_snapshot[0].observations,'Source originale');
+  await entities.FijSummaryReport.update(source.id,{observations:'Source modifiée',facts:{evangelized:999}});
+  assert.equal((await entities.GovernanceReport.get(report.id)).source_snapshot[0].observations,'Source originale');
+  await rejected(()=>run('saveGovernanceReport',{report_id:report.id,period_start:'2026-11-01',period_end:'2026-11-30',status:'draft'},bureau),409);
+  await rejected(()=>run('arbitrateGovernanceDecision',{report_id:report.id,status:'validated',text:'Interdit'},bureau),403);
+  await rejected(()=>run('arbitrateGovernanceDecision',{report_id:report.id,status:'validated',text:''},authority),400);
+  await run('arbitrateGovernanceDecision',{report_id:report.id,status:'deferred',text:'Préciser le contexte'},authority);
+  await run('arbitrateGovernanceDecision',{report_id:report.id,status:'validated',text:'Conditions clarifiées'},authority);
+  const workspace=await run('getGovernanceWorkspace',{year:2026},authority);
+  assert.deepEqual(workspace.totals,{evangelized:7,accompanying:1,integrated:1});
+  assert.equal(workspace.trajectory[3].evangelized,7);assert.equal(workspace.decisions.length,2);assert.equal(workspace.reports[0].decision.status,'validated');
+  assert.equal(workspace.access.arbitrate,true);assert.equal((await run('getGovernanceWorkspace',{},bureau)).access.arbitrate,false);
+  assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+ }finally{db.close();await rm(dir,{recursive:true,force:true});}
+});

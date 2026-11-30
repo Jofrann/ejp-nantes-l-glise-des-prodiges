@@ -1,0 +1,25 @@
+{
+  "name": "FijIntegration",
+  "type": "object",
+  "description": "Donn\u00e9es de l\u2019espace FIJ, valid\u00e9es par les op\u00e9rations serveur d\u00e9di\u00e9es.",
+  "properties": {
+    "fij_id": {
+      "type": "string"
+    },
+    "member_id": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string"
+    },
+    "consent": {
+      "type": "boolean"
+    },
+    "status": {
+      "type": "string"
+    },
+    "destination_status": {
+      "type": "string"
+    }
+  }
+}

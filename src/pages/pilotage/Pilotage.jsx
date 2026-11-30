@@ -1,3 +1,4 @@
+import GovernanceWorkspace from '@/components/governance/GovernanceWorkspace';
 import ChurchOverview from '@/components/workspaces/ChurchOverview';
 import '@/components/workspaces/workspaces.css';
 import React, { useEffect, useState } from 'react';
@@ -28,7 +29,7 @@ export default function Pilotage() {
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
   const [error, setError] = useState(null);
-  const [activeTab, setActiveTab] = useState('church');
+  const [activeTab, setActiveTab] = useState('governance');
 
   const loadData = async () => {
     setLoading(true);
@@ -107,7 +108,7 @@ export default function Pilotage() {
   const openDecisions = (data.decisions || []).filter(d => d.status === 'open' || d.status === 'in_progress').length;
 
   return (
-    <div className="workspace-page min-h-screen bg-background text-foreground">
+    <div className={`workspace-page min-h-screen bg-background text-foreground ${activeTab === 'governance' ? 'governance-page' : ''}`}>
       {/* Header fixe */}
       <div className="app-section-header sticky z-30 bg-card/80 backdrop-blur-md border-b border-border">
         <div className="max-w-6xl mx-auto px-4">
@@ -121,7 +122,7 @@ export default function Pilotage() {
           </div>
 
           {/* Identité Pilotage */}
-          <div className="py-3 flex items-center gap-3">
+          {activeTab !== 'governance' && <div className="py-3 flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center flex-shrink-0">
               <Shield className="w-5 h-5 text-primary" />
             </div>
@@ -141,9 +142,9 @@ export default function Pilotage() {
                 <span className="hidden sm:inline">{openDecisions} suivi{openDecisions > 1 ? 's' : ''}</span>
               </Link>
             )}
-          </div>
+          </div>}
 
-          <nav className="workspace-main-tabs" aria-label="Navigation leaders">{[...(data.can_view_all_data?[['church','Synthèse'],['departments','Départements'],['people','Personnes']]:[]),['decisions','Décisions & suivis']].map(([id,label])=><button key={id} aria-pressed={activeTab===id} onClick={()=>setActiveTab(id)}>{label}</button>)}</nav>
+          {activeTab !== 'governance' && <nav className="workspace-main-tabs" aria-label="Navigation leaders">{[...(data.can_view_all_data?[['governance','Mon espace'],['church','Synthèse'],['departments','Départements'],['people','Personnes']]:[]),['decisions','Décisions & suivis']].map(([id,label])=><button key={id} aria-pressed={activeTab===id} onClick={()=>setActiveTab(id)}>{label}</button>)}</nav>}
           <details className="workspace-tools"><summary>Tous les outils de pilotage</summary>
           {/* Navigation par onglets */}
           <div className="flex items-center gap-1 overflow-x-auto scrollbar-none -mx-1 px-1 pb-2">
@@ -187,6 +188,7 @@ export default function Pilotage() {
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.15 }}
             >
+              {activeTab === 'governance' && data.can_view_all_data && <GovernanceWorkspace onOpenLegacy={setActiveTab}/>}
               {activeTab === 'church' && data.can_view_all_data && <ChurchOverview onNavigateTab={setActiveTab}/>}
               {activeTab === 'overview' && (
                 <PilotageOverviewTab data={data} onNavigateTab={setActiveTab} />

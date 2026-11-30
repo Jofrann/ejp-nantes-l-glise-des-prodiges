@@ -1,3 +1,5 @@
+import {fijWorkspaceOperations,executeFijWorkspace} from './fij-workspace.mjs';
+import {governanceOperationNames,executeGovernanceOperation} from './governance.mjs';
 import {attendanceOperations,executeAttendance} from './attendance.mjs';
 import {programmingOperations,executeProgramming} from './programming.mjs';
 import {syncServiceNotifications} from './service-notifications.mjs';
@@ -348,6 +350,8 @@ const server = createServer(async (req, res) => {
     ) {
       requireUser();
       const name = url.pathname.split("/").pop();
+      if (fijWorkspaceOperations.has(name)) { res.end(JSON.stringify(await executeFijWorkspace(name,body,user))); return; }
+      if (governanceOperationNames.has(name)) { res.end(JSON.stringify(await executeGovernanceOperation(name,body,user))); return; }
       if (attendanceOperations.has(name)) { res.end(JSON.stringify(await executeAttendance(name,body,user))); return; }
       if (programmingOperations.has(name)) { res.end(JSON.stringify(await executeProgramming(name,body,user))); return; }
       if (calendarOperations.has(name)) { res.end(JSON.stringify(await executeCalendarOperation(name,body,user))); return; }
@@ -389,9 +393,12 @@ const server = createServer(async (req, res) => {
     if (!e.status) console.error(e);
   }
 });
-server.listen(Number(process.env.EJP_API_PORT || 3001), process.env.EJP_HOST || "127.0.0.1", () =>
-  console.log(process.env.EJP_SERVE_WEB === '1' ? 'Site EJP et API démarrés' : 'API EJP locale démarrée'),
-);
+export function startServer(){
+  if(!server.listening)server.listen(Number(process.env.EJP_API_PORT || 3001), process.env.EJP_HOST || "127.0.0.1", () =>
+    console.log(process.env.EJP_SERVE_WEB === '1' ? 'Site EJP et API démarrés' : 'API EJP locale démarrée'),
+  );
+}
+if(process.env.EJP_DEFER_LISTEN!=='1')startServer();
 
 const calendarNotificationsTimer=setInterval(()=>syncStarsNotifications().catch(error=>console.error('Calendrier : notifications à réessayer',error.message)),60000);calendarNotificationsTimer.unref();
 

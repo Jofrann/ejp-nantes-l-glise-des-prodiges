@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { getRoles } from '@/lib/permissions';
-import { isFijCoordinationRole, isFijDirectionRole, isPilotOfFij, getFijAccessLevelV2 } from '@/lib/fijPermissions';
+import { isFijCoordinationRole, isFijDirectionRole, canOperateFij, getFijAccessLevelV2 } from '@/lib/fijPermissions';
 import { loadCoordFijContext } from '@/lib/coordFijUtils';
 
 export function useFijData() {
@@ -31,7 +31,7 @@ export function useFijData() {
         setFijs((allFijs || []).filter(x => x.is_active !== false));
       } else {
         const owned = (allFijs || []).filter(f =>
-          f.is_active !== false && isPilotOfFij(u, f)
+          f.is_active !== false && canOperateFij(u, f)
         );
         setFijs(owned);
       }

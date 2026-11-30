@@ -1,3 +1,4 @@
+import FijCoordinationGuard from '@/components/fij/FijCoordinationGuard';
 import RouteLoadingBoundary from '@/components/RouteLoadingBoundary';
 import {lazy,Suspense} from 'react';
 import { PublicCopyProvider } from '@/components/public/PublicCopy';
@@ -151,23 +152,23 @@ const AuthenticatedApp = () => {
           <Route path="/app/fij/coordination" element={<Navigate to="/app/responsabilites/fij-coordination" replace />} />
 
           {/* === Espace Coordination FIJ (sous /app/responsabilites/fij-coordination) === */}
-          <Route path="/app/responsabilites/fij-coordination" element={<FijTableauBord />} />
-          <Route path="/app/responsabilites/fij-coordination/registre" element={<FijRegistre />} />
-          <Route path="/app/responsabilites/fij-coordination/cr" element={<FijCrHebdomadaires />} />
-          <Route path="/app/responsabilites/fij-coordination/relances" element={<FijRelances />} />
-          <Route path="/app/responsabilites/fij-coordination/ouvertures" element={<FijOuvertures />} />
-          <Route path="/app/responsabilites/fij-coordination/consecrations" element={<FijConsecrations />} />
-          <Route path="/app/responsabilites/fij-coordination/pause" element={<FijPause />} />
-          <Route path="/app/responsabilites/fij-coordination/pilotes" element={<FijPilotes />} />
-          <Route path="/app/responsabilites/fij-coordination/communications" element={<FijCommunications />} />
-          <Route path="/app/responsabilites/fij-coordination/documents" element={<FijDocuments />} />
-          <Route path="/app/responsabilites/fij-coordination/alertes" element={<FijAlertes />} />
-          <Route path="/app/responsabilites/fij-coordination/reporting" element={<FijReporting />} />
-          <Route path="/app/responsabilites/fij-coordination/transferts" element={<FijTransferts />} />
-          <Route path="/app/responsabilites/fij-coordination/registre/:fijId" element={<FijBureau />} />
-          <Route path="/app/responsabilites/fij-coordination/registre/:fijId/cr-jeudi/nouveau" element={<CrJeudiForm />} />
-          <Route path="/app/responsabilites/fij-coordination/registre/:fijId/cr-jeudi/:reportId" element={<CrJeudiDetail />} />
-          <Route path="/app/responsabilites/fij-coordination/cr-jeudi" element={<CrJeudiList />} />
+          <Route path="/app/responsabilites/fij-coordination" element={<FijCoordinationGuard><FijTableauBord /></FijCoordinationGuard>} />
+          <Route path="/app/responsabilites/fij-coordination/registre" element={<FijCoordinationGuard><FijRegistre /></FijCoordinationGuard>} />
+          <Route path="/app/responsabilites/fij-coordination/cr" element={<FijCoordinationGuard><FijCrHebdomadaires /></FijCoordinationGuard>} />
+          <Route path="/app/responsabilites/fij-coordination/relances" element={<FijCoordinationGuard><FijRelances /></FijCoordinationGuard>} />
+          <Route path="/app/responsabilites/fij-coordination/ouvertures" element={<FijCoordinationGuard><FijOuvertures /></FijCoordinationGuard>} />
+          <Route path="/app/responsabilites/fij-coordination/consecrations" element={<FijCoordinationGuard><FijConsecrations /></FijCoordinationGuard>} />
+          <Route path="/app/responsabilites/fij-coordination/pause" element={<FijCoordinationGuard><FijPause /></FijCoordinationGuard>} />
+          <Route path="/app/responsabilites/fij-coordination/pilotes" element={<FijCoordinationGuard><FijPilotes /></FijCoordinationGuard>} />
+          <Route path="/app/responsabilites/fij-coordination/communications" element={<FijCoordinationGuard><FijCommunications /></FijCoordinationGuard>} />
+          <Route path="/app/responsabilites/fij-coordination/documents" element={<FijCoordinationGuard><FijDocuments /></FijCoordinationGuard>} />
+          <Route path="/app/responsabilites/fij-coordination/alertes" element={<FijCoordinationGuard><FijAlertes /></FijCoordinationGuard>} />
+          <Route path="/app/responsabilites/fij-coordination/reporting" element={<FijCoordinationGuard><FijReporting /></FijCoordinationGuard>} />
+          <Route path="/app/responsabilites/fij-coordination/transferts" element={<FijCoordinationGuard><FijTransferts /></FijCoordinationGuard>} />
+          <Route path="/app/responsabilites/fij-coordination/registre/:fijId" element={<FijCoordinationGuard><FijBureau /></FijCoordinationGuard>} />
+          <Route path="/app/responsabilites/fij-coordination/registre/:fijId/cr-jeudi/nouveau" element={<FijCoordinationGuard><CrJeudiForm /></FijCoordinationGuard>} />
+          <Route path="/app/responsabilites/fij-coordination/registre/:fijId/cr-jeudi/:reportId" element={<FijCoordinationGuard><CrJeudiDetail /></FijCoordinationGuard>} />
+          <Route path="/app/responsabilites/fij-coordination/cr-jeudi" element={<FijCoordinationGuard><CrJeudiList /></FijCoordinationGuard>} />
 
           {/* === Routes partagées === */}
           <Route path="/app/responsabilites/fij-pilote/fij/:id" element={<FijDetail />} />

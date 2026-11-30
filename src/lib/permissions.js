@@ -194,7 +194,7 @@ export function isFijPilot(user, fijs) {
   return fijs.some(f =>
     f.pilot_user_id === user.id ||
     f.copilot_user_id === user.id ||
-    (f.co_pilot_user_ids || []).includes(user.id)
+    (!f.canonical_team && (f.co_pilot_user_ids || []).includes(user.id))
   );
 }
 
@@ -203,13 +203,20 @@ export function isFijPilotOf(user, fij) {
   return (
     fij.pilot_user_id === user.id ||
     fij.copilot_user_id === user.id ||
-    (fij.co_pilot_user_ids || []).includes(user.id)
+    (!fij.canonical_team && (fij.co_pilot_user_ids || []).includes(user.id))
   );
+}
+
+export function isFijPillarOf(user, fij) {
+  return Boolean(user && fij && (fij.pillar_user_ids || []).includes(user.id));
+}
+export function canOperateFijForUser(user, fij) {
+  return isFijPilotOf(user, fij) || isFijPillarOf(user, fij);
 }
 
 export function getFijAccessLevel(user, fijs) {
   if (isFijCoordination(user)) return 'coordination';
-  if (isFijPilot(user, fijs)) return 'pilot';
+  if (isFijPilot(user, fijs) || (fijs || []).some(f => isFijPillarOf(user, f))) return 'pilot';
   if (isFijDirection(user)) return 'direction';
   return 'none';
 }
@@ -219,7 +226,7 @@ export function getFijAccessLevel(user, fijs) {
 export function canReadFij(user, fij) {
   if (!user || !fij) return false;
   if (isFijCoordination(user)) return true;
-  return isFijPilotOf(user, fij);
+  return canOperateFijForUser(user, fij);
 }
 
 export function canCreateFij(user) {
@@ -229,7 +236,7 @@ export function canCreateFij(user) {
 export function canUpdateFij(user, fij) {
   if (!user || !fij) return false;
   if (isFijCoordination(user)) return true;
-  return false;
+  return canOperateFijForUser(user, fij);
 }
 
 export function canDeleteFij(user, fij) {
@@ -240,7 +247,7 @@ export function canDeleteFij(user, fij) {
 export function canCreateFijReport(user, fij) {
   if (!user || !fij) return false;
   if (isFijCoordination(user)) return true;
-  return isFijPilotOf(user, fij);
+  return canOperateFijForUser(user, fij);
 }
 
 export function canValidateFijReport(user, report) {
@@ -252,7 +259,7 @@ export function canReadFijReport(user, report, fij) {
   if (!user) return false;
   if (isFijCoordination(user)) return true;
   if (!fij) return false;
-  return isFijPilotOf(user, fij);
+  return canOperateFijForUser(user, fij);
 }
 
 // Filtrage des FIJ selon le rôle
@@ -261,7 +268,7 @@ export function getVisibleFijsForUser(user, allFijs) {
   if (isFijCoordination(user)) return allFijs.filter(f => f.is_active !== false);
   return allFijs.filter(f =>
     f.is_active !== false &&
-    (f.pilot_user_id === user.id || f.copilot_user_id === user.id || (f.co_pilot_user_ids || []).includes(user.id))
+    canOperateFijForUser(user, f)
   );
 }
 

@@ -1,0 +1,31 @@
+{
+  "name": "FijServiceProgram",
+  "type": "object",
+  "description": "Donn\u00e9es de l\u2019espace FIJ, valid\u00e9es par les op\u00e9rations serveur d\u00e9di\u00e9es.",
+  "properties": {
+    "fij_id": {
+      "type": "string"
+    },
+    "fij_name": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "member_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "service": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    }
+  }
+}

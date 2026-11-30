@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
-import { Lock, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
-import AuthLayout from '@/components/AuthLayout';
+import { safeReturnTo } from "@/lib/authReturnTo";
+import { workspaceLanding } from "@/lib/workspaceLanding";
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { Lock, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import AuthLayout from "@/components/AuthLayout";
 
 /**
  * FirstLogin — Écran de changement de mot de passe obligatoire.
@@ -15,15 +17,16 @@ import AuthLayout from '@/components/AuthLayout';
 export default function FirstLogin() {
   const [user, setUser] = useState(null);
   const [loadingUser, setLoadingUser] = useState(true);
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState('');
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
   useEffect(() => {
-    base44.auth.me()
+    base44.auth
+      .me()
       .then(setUser)
       .catch(() => {})
       .finally(() => setLoadingUser(false));
@@ -31,18 +34,20 @@ export default function FirstLogin() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setError("");
 
     if (newPassword !== confirmPassword) {
-      setError('Les mots de passe ne correspondent pas.');
+      setError("Les mots de passe ne correspondent pas.");
       return;
     }
     if (newPassword.length < 12) {
-      setError('Le mot de passe doit contenir au moins 12 caractères.');
+      setError("Le mot de passe doit contenir au moins 12 caractères.");
       return;
     }
     if (newPassword === currentPassword) {
-      setError('Le nouveau mot de passe doit être différent du mot de passe temporaire.');
+      setError(
+        "Le nouveau mot de passe doit être différent du mot de passe temporaire.",
+      );
       return;
     }
 
@@ -54,15 +59,26 @@ export default function FirstLogin() {
         new_password: newPassword,
       });
       setSuccess(true);
-      setTimeout(() => { window.location.href = '/app'; }, 1500);
+      const requested = safeReturnTo();
+      const destination =
+        requested !== "/"
+          ? requested
+          : await workspaceLanding(await base44.auth.me());
+      setTimeout(() => {
+        window.location.href = destination;
+      }, 1500);
     } catch (err) {
-      const msg = (err?.message || err?.toString() || '').toLowerCase();
-      if (msg.includes('current') || msg.includes('incorrect')) {
-        setError('Le mot de passe temporaire est incorrect.');
-      } else if (msg.includes('weak') || msg.includes('complex')) {
-        setError('Le mot de passe est trop simple. Choisis-en un plus robuste.');
+      const msg = (err?.message || err?.toString() || "").toLowerCase();
+      if (msg.includes("current") || msg.includes("incorrect")) {
+        setError("Le mot de passe temporaire est incorrect.");
+      } else if (msg.includes("weak") || msg.includes("complex")) {
+        setError(
+          "Le mot de passe est trop simple. Choisis-en un plus robuste.",
+        );
       } else {
-        setError('Impossible de modifier le mot de passe. Réessaie ou contacte l\'administration.');
+        setError(
+          "Impossible de modifier le mot de passe. Réessaie ou contacte l'administration.",
+        );
       }
       setLoading(false);
     }
@@ -83,8 +99,12 @@ export default function FirstLogin() {
           <div className="w-14 h-14 rounded-2xl bg-success/10 border border-success/20 flex items-center justify-center mx-auto mb-5">
             <CheckCircle2 className="w-7 h-7 text-success" />
           </div>
-          <h1 className="font-display text-2xl text-foreground font-light mb-3">Mot de passe modifié</h1>
-          <p className="text-sm text-muted-foreground">Redirection vers ton espace EJP...</p>
+          <h1 className="font-display text-2xl text-foreground font-light mb-3">
+            Mot de passe modifié
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Redirection vers ton espace EJP...
+          </p>
         </div>
       </AuthLayout>
     );
@@ -92,14 +112,22 @@ export default function FirstLogin() {
 
   return (
     <AuthLayout>
-      <p className="text-[10px] uppercase tracking-[0.4em] text-secondary font-medium mb-3">EJP Nantes</p>
-      <h1 className="font-display text-3xl text-foreground font-light mb-2">Crée ton mot de passe personnel</h1>
+      <p className="text-[10px] uppercase tracking-[0.4em] text-secondary font-medium mb-3">
+        EJP Nantes
+      </p>
+      <h1 className="font-display text-3xl text-foreground font-light mb-2">
+        Crée ton mot de passe personnel
+      </h1>
       <p className="text-sm text-muted-foreground mb-8">
-        Pour ta sécurité, choisis un nouveau mot de passe avant d'accéder à ton espace.
+        Pour ta sécurité, choisis un nouveau mot de passe avant d'accéder à ton
+        espace.
       </p>
 
       {error && (
-        <div role="alert" className="mb-4 p-3 rounded-xl bg-danger/10 text-danger text-sm border border-danger/20 flex items-start gap-2">
+        <div
+          role="alert"
+          className="mb-4 p-3 rounded-xl bg-danger/10 text-danger text-sm border border-danger/20 flex items-start gap-2"
+        >
           <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
@@ -107,7 +135,10 @@ export default function FirstLogin() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">
-          <label className="text-xs text-muted-foreground font-medium" htmlFor="current-password">
+          <label
+            className="text-xs text-muted-foreground font-medium"
+            htmlFor="current-password"
+          >
             Mot de passe temporaire
           </label>
           <input
@@ -124,7 +155,10 @@ export default function FirstLogin() {
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs text-muted-foreground font-medium" htmlFor="new-password">
+          <label
+            className="text-xs text-muted-foreground font-medium"
+            htmlFor="new-password"
+          >
             Nouveau mot de passe
           </label>
           <input
@@ -140,7 +174,10 @@ export default function FirstLogin() {
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs text-muted-foreground font-medium" htmlFor="confirm-password">
+          <label
+            className="text-xs text-muted-foreground font-medium"
+            htmlFor="confirm-password"
+          >
             Confirmer le mot de passe
           </label>
           <input
@@ -165,9 +202,13 @@ export default function FirstLogin() {
           className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm transition disabled:opacity-60 flex items-center justify-center gap-2"
         >
           {loading ? (
-            <><Loader2 className="w-4 h-4 animate-spin" /> Modification...</>
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" /> Modification...
+            </>
           ) : (
-            <><Lock className="w-4 h-4" /> Définir mon mot de passe</>
+            <>
+              <Lock className="w-4 h-4" /> Définir mon mot de passe
+            </>
           )}
         </button>
       </form>

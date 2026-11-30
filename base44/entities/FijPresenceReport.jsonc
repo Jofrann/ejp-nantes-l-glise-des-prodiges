@@ -1,0 +1,52 @@
+{
+  "name": "FijPresenceReport",
+  "type": "object",
+  "description": "Donn\u00e9es de l\u2019espace FIJ, valid\u00e9es par les op\u00e9rations serveur d\u00e9di\u00e9es.",
+  "properties": {
+    "fij_id": {
+      "type": "string"
+    },
+    "fij_name": {
+      "type": "string"
+    },
+    "meeting_date": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "attendance": {
+      "type": "object"
+    },
+    "guests": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "meal_count": {
+      "type": "number"
+    },
+    "observations": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "submitted_at": {
+      "type": "string"
+    },
+    "submitted_by": {
+      "type": "string"
+    },
+    "present_count": {
+      "type": "number"
+    },
+    "absent_count": {
+      "type": "number"
+    },
+    "excused_count": {
+      "type": "number"
+    }
+  }
+}

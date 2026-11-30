@@ -145,6 +145,21 @@
     "display_order": {
       "type": "number",
       "default": 0
+    },
+    "pilot_member_id": {
+      "type": "string"
+    },
+    "copilot_member_id": {
+      "type": "string"
+    },
+    "canonical_team": {
+      "type": "boolean"
+    },
+    "team_history": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
     }
   },
   "required": [

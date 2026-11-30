@@ -46,7 +46,7 @@ export function isFijDirectionRole(user) {
 
 export function getFijAccessLevelV2(user, fijs = []) {
   if (isFijCoordinationRole(user)) return 'coordination';
-  if (isFijPilotRole(user) || isFijPilotOfAnyFi(user, fijs)) return 'pilot';
+  if (isFijPilotRole(user) || fijs.some(f => canOperateFij(user, f))) return 'pilot';
   if (isFijDirectionRole(user)) return 'direction';
   return 'none';
 }
@@ -58,7 +58,7 @@ export function isPilotOfFij(user, fij) {
   return (
     fij.pilot_user_id === user.id ||
     fij.copilot_user_id === user.id ||
-    (fij.co_pilot_user_ids || []).includes(user.id)
+    (!fij.canonical_team && (fij.co_pilot_user_ids || []).includes(user.id))
   );
 }
 
@@ -67,13 +67,25 @@ export function isFijPilotOfAnyFi(user, fijs = []) {
   return fijs.some(f => isPilotOfFij(user, f));
 }
 
+// Pillars receive operational access through an active, explicitly linked FIJ
+// membership. This projected list never changes global roles or appointments.
+export function withFijPillars(fij, members = []) {
+  return { ...fij, pillar_user_ids: [...new Set(members.filter(m => m.fij_id === fij.id && m.is_active !== false && m.is_pillar === true && m.user_id).map(m => m.user_id))] };
+}
+export function isPillarOfFij(user, fij) {
+  return Boolean(user && fij && (fij.pillar_user_ids || []).includes(user.id));
+}
+export function canOperateFij(user, fij) {
+  return isPilotOfFij(user, fij) || isPillarOfFij(user, fij);
+}
+
 // === Permissions CRUD FIJ ===
 
 export function canReadFijV2(user, fij) {
   if (!user || !fij) return false;
   if (isFijCoordinationRole(user)) return true;
   if (isFijDirectionRole(user)) return true;
-  return isPilotOfFij(user, fij);
+  return canOperateFij(user, fij);
 }
 
 export function canCreateFijV2(user) {
@@ -83,7 +95,7 @@ export function canCreateFijV2(user) {
 export function canUpdateFijV2(user, fij) {
   if (!user || !fij) return false;
   if (isFijCoordinationRole(user)) return true;
-  return false;
+  return canOperateFij(user, fij);
 }
 
 export function canDeleteFijV2(user) {
@@ -96,19 +108,19 @@ export function canDeleteFijV2(user) {
 export function canReadFijMembers(user, fij) {
   if (!user || !fij) return false;
   if (isFijCoordinationRole(user)) return true;
-  return isPilotOfFij(user, fij);
+  return canOperateFij(user, fij);
 }
 
 export function canCreateFijMember(user, fij) {
   if (!user || !fij) return false;
   if (isFijCoordinationRole(user)) return true;
-  return isPilotOfFij(user, fij);
+  return canOperateFij(user, fij);
 }
 
 export function canUpdateFijMember(user, fij) {
   if (!user || !fij) return false;
   if (isFijCoordinationRole(user)) return true;
-  return isPilotOfFij(user, fij);
+  return canOperateFij(user, fij);
 }
 
 export function canDeleteFijMember(user, fij) {
@@ -122,20 +134,20 @@ export function canDeleteFijMember(user, fij) {
 export function canCreateThursdayReport(user, fij) {
   if (!user || !fij) return false;
   if (isFijCoordinationRole(user)) return true;
-  return isPilotOfFij(user, fij);
+  return canOperateFij(user, fij);
 }
 
 export function canUpdateThursdayReport(user, fij) {
   if (!user || !fij) return false;
   if (isFijCoordinationRole(user)) return true;
-  return isPilotOfFij(user, fij);
+  return canOperateFij(user, fij);
 }
 
 export function canReadThursdayReport(user, fij) {
   if (!user || !fij) return false;
   if (isFijCoordinationRole(user)) return true;
   if (isFijDirectionRole(user)) return true;
-  return isPilotOfFij(user, fij);
+  return canOperateFij(user, fij);
 }
 
 export function canValidateThursdayReport(user) {
@@ -147,14 +159,14 @@ export function canValidateThursdayReport(user) {
 export function canCreateMemberNote(user, fij) {
   if (!user || !fij) return false;
   if (isFijCoordinationRole(user)) return true;
-  return isPilotOfFij(user, fij);
+  return canOperateFij(user, fij);
 }
 
 export function canReadMemberNotes(user, fij, note) {
   if (!user || !fij) return false;
   if (isFijCoordinationRole(user)) return true;
   if (note?.visibility === 'coordination_fij' && !isFijCoordinationRole(user)) return false;
-  return isPilotOfFij(user, fij);
+  return canOperateFij(user, fij);
 }
 
 // === Filtrage ===
@@ -165,7 +177,7 @@ export function getVisibleFijsV2(user, allFijs = []) {
     return allFijs.filter(f => f.is_active !== false);
   }
   return allFijs.filter(f =>
-    f.is_active !== false && isPilotOfFij(user, f)
+    f.is_active !== false && canOperateFij(user, f)
   );
 }
 

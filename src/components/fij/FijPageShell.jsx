@@ -15,7 +15,7 @@ export const PILOTE_NAV = [
   },
   { to: "/app/responsabilites/fij-pilote/documents", label: "Documents" },
   { to: "/app/responsabilites/fij-pilote/alertes", label: "Alertes" },
-  { to: "/app/responsabilites/fij-coordination/pilotes", label: "Pilotes" },
+
 ];
 
 export const COORDINATION_NAV = [
@@ -32,7 +32,7 @@ export const COORDINATION_NAV = [
     label: "Consécrations",
   },
   { to: "/app/responsabilites/fij-coordination/pause", label: "Pause" },
-  { to: "/app/responsabilites/fij-coordination/pilotes", label: "Pilotes" },
+
   {
     to: "/app/responsabilites/fij-coordination/communications",
     label: "Comms",
@@ -199,7 +199,7 @@ export function RoleShell({
         className={`${visualDashboard ? "max-w-[1440px] sm:px-7 lg:px-9" : "max-w-4xl"} mx-auto px-4 py-6 pb-24`}
       >
         <motion.div
-          initial={{ opacity: 0, y: 8 }}
+          initial={visualDashboard ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
         >
           {title && (

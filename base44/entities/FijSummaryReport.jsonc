@@ -1,0 +1,37 @@
+{
+  "name": "FijSummaryReport",
+  "type": "object",
+  "description": "Donn\u00e9es de l\u2019espace FIJ, valid\u00e9es par les op\u00e9rations serveur d\u00e9di\u00e9es.",
+  "properties": {
+    "fij_id": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "string"
+    },
+    "period_start": {
+      "type": "string"
+    },
+    "period_end": {
+      "type": "string"
+    },
+    "facts": {
+      "type": "object"
+    },
+    "observations": {
+      "type": "string"
+    },
+    "recommendations": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "submitted_at": {
+      "type": "string"
+    },
+    "submitted_by": {
+      "type": "string"
+    }
+  }
+}

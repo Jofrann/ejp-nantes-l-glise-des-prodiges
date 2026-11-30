@@ -123,6 +123,8 @@ export const entities = new Proxy(
         if (entity === 'Department' || entity === 'DepartmentMember')
           throw Object.assign(new Error('Archiver cette structure ou appartenance pour conserver son historique'), { status: 400 });
         await get(id);
+        if(entity==='FijMember' && (await entities.FIJ.filter({canonical_team:true},null,100000)).some(f=>f.pilot_member_id===id||f.copilot_member_id===id))
+          throw Object.assign(new Error('Retirer la désignation avant de supprimer ce membre'),{status:409});
         db.prepare("DELETE FROM records WHERE entity=? AND id=?").run(
           entity,
           id,
@@ -154,6 +156,21 @@ async function validateWrite(entity, old, input) {
   }
   const row = { ...old, ...input };
   const reject = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
+  // Canonical FIJ appointments have one member reference per post. Older rows
+  // keep their legacy fields until an explicit nomination establishes this model.
+  if(entity==='FIJ' && row.canonical_team){
+    if(row.pilot_member_id&&row.pilot_member_id===row.copilot_member_id)reject('Le pilote et le copilote doivent être distincts');
+    for(const post of ['pilot','copilot']){
+      const memberId=row[post+'_member_id'],userId=row[post+'_user_id']||'';
+      const member=memberId?await entities.FijMember.get(memberId).catch(()=>null):null;
+      if(memberId&&(!member||member.fij_id!==row.id))reject('Membre nommé hors de cette FIJ');
+      if(userId!==(member?.user_id||''))reject('Utiliser la désignation par la coordination pour modifier ce poste');
+    }
+  }
+  if(entity==='FijMember'&&old&&((Object.hasOwn(input,'user_id')&&input.user_id!==old.user_id)||(Object.hasOwn(input,'fij_id')&&input.fij_id!==old.fij_id))){
+    const families=await entities.FIJ.filter({canonical_team:true},null,100000);
+    if(families.some(f=>f.pilot_member_id===old.id||f.copilot_member_id===old.id))reject('Retirer la désignation avant de modifier le compte associé ou de transférer ce membre');
+  }
   if(entity==='AttendanceResponse' && row.status && !['present','late','absent','excused','absent_justified','pending','no_response'].includes(row.status))reject('Statut de présence invalide');
   if (entity === 'Department' && row.is_active !== false) {
     if (isRetiredStructure(row)) reject('Cette structure est retirée de l’organisation active');

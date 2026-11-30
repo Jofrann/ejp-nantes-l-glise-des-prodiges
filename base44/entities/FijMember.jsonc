@@ -77,6 +77,27 @@
       "type": "boolean",
       "default": true,
       "description": "Membre actif ?"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "is_pillar": {
+      "type": "boolean"
+    },
+    "servir_stage": {
+      "type": "string",
+      "enum": [
+        "decouvrir",
+        "se_former",
+        "servir",
+        "transmettre"
+      ]
+    },
+    "servir_history": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
     }
   },
   "required": [

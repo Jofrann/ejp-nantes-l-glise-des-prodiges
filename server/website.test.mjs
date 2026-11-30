@@ -12,7 +12,7 @@ test('npm start serves the site, SPA routes and API without exposing server file
   const port = await freePort();
   const child = spawn(process.execPath, ['server/web.mjs'], { env: { ...process.env, NODE_ENV: 'production', EJP_SETUP_TOKEN: 'test-only-setup-token', EJP_DATA_DIR: dir, PORT: String(port), EJP_HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'pipe'] });
   try {
-    await Promise.race([once(child.stdout, 'data'), once(child, 'exit').then(() => { throw new Error('Website did not start'); })]);
+    await new Promise((resolve,reject)=>{let output='';const timer=setTimeout(()=>reject(new Error('Website readiness timeout')),15000);child.stdout.on('data',chunk=>{output+=chunk.toString();if(output.includes('Site EJP et API démarrés')){clearTimeout(timer);resolve();}});child.once('exit',()=>{clearTimeout(timer);reject(new Error('Website did not start'));});});
     const base = `http://127.0.0.1:${port}`;
     for (const path of ['/', '/login', '/app/annuaire']) {
       const response = await fetch(base + path);

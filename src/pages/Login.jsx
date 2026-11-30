@@ -5,12 +5,9 @@ import { Loader2 } from "lucide-react";
 import LoginBubbles from "@/components/LoginBubbles";
 import AuthLayout from "@/components/AuthLayout";
 import PendingAccount from "@/components/PendingAccount";
-import {
-  getRedirectPath,
-  isAccountPending,
-  isAccountSuspended,
-} from "@/lib/permissions";
+import { isAccountPending, isAccountSuspended } from "@/lib/permissions";
 import { getLoginErrorMessage } from "@/lib/ejpAuth";
+import { workspaceLanding } from "@/lib/workspaceLanding";
 import { safeReturnTo } from "@/lib/authReturnTo";
 
 export default function Login() {
@@ -21,7 +18,10 @@ export default function Login() {
   useEffect(() => {
     localSetup
       .status()
-      .then((s) => { setSetupRequired(s.setupRequired); setSetupLocked(s.setupLocked); })
+      .then((s) => {
+        setSetupRequired(s.setupRequired);
+        setSetupLocked(s.setupLocked);
+      })
       .catch(() => setError("Serveur local indisponible."))
       .finally(() => setCheckingSetup(false));
   }, []);
@@ -40,7 +40,11 @@ export default function Login() {
     setLoading(true);
     try {
       if (setupRequired) {
-        await localSetup.create({ email: identifier.trim(), password, setupToken });
+        await localSetup.create({
+          email: identifier.trim(),
+          password,
+          setupToken,
+        });
         window.location.href = "/app";
         return;
       }
@@ -60,7 +64,11 @@ export default function Login() {
 
       // Première connexion (non-admin) → changement de mot de passe obligatoire
       if (user.first_login) {
-        window.location.href = "/first-login";
+        const destination = safeReturnTo();
+        window.location.href =
+          destination !== "/"
+            ? "/first-login?returnTo=" + encodeURIComponent(destination)
+            : "/first-login";
         return;
       }
 
@@ -71,7 +79,7 @@ export default function Login() {
         return;
       }
 
-      window.location.href = getRedirectPath(user);
+      window.location.href = await workspaceLanding(user);
     } catch (err) {
       setError(getLoginErrorMessage(err));
       setLoading(false);
@@ -82,8 +90,28 @@ export default function Login() {
     return <PendingAccount userName={pendingUser.first_name} />;
   }
 
-  if (checkingSetup) return <div className="min-h-screen bg-[#fbfaf7] grid place-items-center" role="status" aria-label="Chargement de la connexion"><Loader2 className="animate-spin" /></div>;
-  if (!setupRequired) return <LoginBubbles identifier={identifier} setIdentifier={setIdentifier} password={password} setPassword={setPassword} error={error} loading={loading} onSubmit={handleSubmit} />;
+  if (checkingSetup)
+    return (
+      <div
+        className="min-h-screen bg-[#fbfaf7] grid place-items-center"
+        role="status"
+        aria-label="Chargement de la connexion"
+      >
+        <Loader2 className="animate-spin" />
+      </div>
+    );
+  if (!setupRequired)
+    return (
+      <LoginBubbles
+        identifier={identifier}
+        setIdentifier={setIdentifier}
+        password={password}
+        setPassword={setPassword}
+        error={error}
+        loading={loading}
+        onSubmit={handleSubmit}
+      />
+    );
 
   return (
     <AuthLayout
@@ -103,22 +131,43 @@ export default function Login() {
           : "Connexion à mon espace EJP"}
       </h1>
       <p className="text-sm text-muted-foreground mb-8">
-        Utilise les identifiants remis par l’administration. À ta première connexion,
-        tu devras remplacer ton mot de passe provisoire.
+        Utilise les identifiants remis par l’administration. À ta première
+        connexion, tu devras remplacer ton mot de passe provisoire.
       </p>
 
       {error && (
-        <div role="alert" className="mb-4 p-3 rounded-xl bg-danger/10 text-danger text-sm border border-danger/20">
+        <div
+          role="alert"
+          className="mb-4 p-3 rounded-xl bg-danger/10 text-danger text-sm border border-danger/20"
+        >
           {error}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        {setupRequired && setupLocked && <div className="space-y-1.5">
-          <label className="text-xs text-muted-foreground font-medium" htmlFor="setup-token">Code de configuration administrateur</label>
-          <input id="setup-token" type="password" autoComplete="off" value={setupToken} onChange={e => setSetupToken(e.target.value)} required className={inputCls} />
-          <p className="text-xs text-muted-foreground">Code disponible pour le propriétaire dans les paramètres du serveur.</p>
-        </div>}
+        {setupRequired && setupLocked && (
+          <div className="space-y-1.5">
+            <label
+              className="text-xs text-muted-foreground font-medium"
+              htmlFor="setup-token"
+            >
+              Code de configuration administrateur
+            </label>
+            <input
+              id="setup-token"
+              type="password"
+              autoComplete="off"
+              value={setupToken}
+              onChange={(e) => setSetupToken(e.target.value)}
+              required
+              className={inputCls}
+            />
+            <p className="text-xs text-muted-foreground">
+              Code disponible pour le propriétaire dans les paramètres du
+              serveur.
+            </p>
+          </div>
+        )}
         <div className="space-y-1.5">
           <label
             className="text-xs text-muted-foreground font-medium"

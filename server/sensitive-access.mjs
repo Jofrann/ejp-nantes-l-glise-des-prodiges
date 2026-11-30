@@ -1,5 +1,5 @@
 import { canViewSensitiveEJPData,activeMembership,departmentManager } from '../src/lib/ejpAccess.js';
-import { isPilotOfFij } from '../src/lib/fijPermissions.js';
+import { canOperateFij, withFijPillars } from '../src/lib/fijPermissions.js';
 import { SENSITIVE_SOURCES } from './leader-data.mjs';
 const owner=(user,row)=>Boolean((row.user_id && row.user_id===user.id) || (row.created_by_id && row.created_by_id===user.id) || (row.requester_user_id && row.requester_user_id===user.id) || (user.email && row.created_by===user.email));
 export async function canReadSensitiveRow(entities,user,entity,row) {
@@ -30,11 +30,12 @@ export async function canReadSensitiveRow(entities,user,entity,row) {
    return memberships.some(m=>activeMembership(m) && managedIds.includes(m.department_id));
  }
  if(entity==='FijMemberNote') {
-   const fij=await entities.FIJ.get(row.fij_id).catch(()=>null);
+   const raw=await entities.FIJ.get(row.fij_id).catch(()=>null);
+   const fij=raw?withFijPillars(raw,await entities.FijMember.filter({fij_id:raw.id},null,100000)):null;
    const coord=departments.find(d=>d.slug==='coordination-fij');
    const coordinates=coord && active.some(m=>m.department_id===coord.id);
    if(coordinates || user.roles?.some(r=>['coordination_fij','referent_fij'].includes(r)))return true;
-   return Boolean(fij && row.visibility!=='coordination_fij' && isPilotOfFij(user,fij));
+   return Boolean(fij && row.visibility!=='coordination_fij' && canOperateFij(user,fij));
  }
  if(entity==='FirstVisitIntent' || entity==='MembershipApplication' || entity==='ServantApplication') {
    const accueil=departments.find(d=>d.slug==='accueil');return Boolean(accueil && departmentManager(user,accueil.id,active));

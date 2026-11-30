@@ -11,7 +11,7 @@ test('uploads: public media, private access, resource sharing, range, persistenc
  const dir=await mkdtemp(join(tmpdir(),'ejp-files-'));
  const port=await freePort(), base=`http://127.0.0.1:${port}`;
  let child,cookie='';
- const start=async()=>{child=spawn(process.execPath,['server/web.mjs'],{env:{...process.env,EJP_DATA_DIR:dir,PORT:String(port),EJP_HOST:'127.0.0.1',OPENAI_API_KEY:'',RESEND_API_KEY:'',GOOGLE_REFRESH_TOKEN:''},stdio:['ignore','pipe','pipe']});await Promise.race([once(child.stdout,'data'),once(child,'exit').then(()=>{throw Error('API startup failed');})]);};
+ const start=async()=>{child=spawn(process.execPath,['server/web.mjs'],{env:{...process.env,EJP_DATA_DIR:dir,PORT:String(port),EJP_HOST:'127.0.0.1',OPENAI_API_KEY:'',RESEND_API_KEY:'',GOOGLE_REFRESH_TOKEN:''},stdio:['ignore','pipe','pipe']});await Promise.race([new Promise(resolve=>{let output='';child.stdout.on('data',chunk=>{output+=chunk.toString();if(output.includes('Site EJP et API'))resolve();});}),once(child,'exit').then(()=>{throw Error('API startup failed');})]);};
  const stop=async()=>{const done=once(child,'exit');child.kill();await done;};
  const call=async(path,data,status=200)=>{const r=await fetch(base+'/api/local/'+path,{headers:{Cookie:cookie,'Content-Type':'application/json'},...(data===undefined?{}:{method:'POST',body:JSON.stringify(data)})});const value=await r.json();assert.equal(r.status,status,JSON.stringify(value));if(r.headers.get('set-cookie'))cookie=r.headers.get('set-cookie').split(';')[0];return value;};
  const entity=(name,method,...args)=>call('entities/'+name,{method,args});
@@ -79,3 +79,4 @@ test('uploads: public media, private access, resource sharing, range, persistenc
   cookie='';await download(publicImage.file_url,200);await download(privateDoc.file_url,404);await download(personal.file_url,404);
  }finally{if(child?.exitCode===null)await stop();await rm(dir,{recursive:true,force:true});}
 });
+

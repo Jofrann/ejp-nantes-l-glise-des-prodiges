@@ -1,7 +1,7 @@
 import {visibleEvent} from './calendar.mjs';
 import { entities } from './store.mjs';
 import { isAdmin, isBureauLike, getRoles, canManageDepartment } from '../src/lib/permissions.js';
-import { canReadFijV2, canReadFijMembers, canReadMemberNotes, isPilotOfFij } from '../src/lib/fijPermissions.js';
+import { canReadFijV2, canReadFijMembers, canReadMemberNotes, isPilotOfFij, canOperateFij, withFijPillars } from '../src/lib/fijPermissions.js';
 import { filterSensitiveRead } from './sensitive-access.mjs';
 import { departmentManager,canViewAllEJPData } from '../src/lib/ejpAccess.js';
 
@@ -25,7 +25,8 @@ export async function executeEntity({ entity, method, args, user, scope }) {
   const coord = departments.find(row => row.slug === 'coordination-fij');
   const coordination = administrator || getRoles(user).some(role => ['coordination_fij','referent_fij'].includes(role)) || myMemberships.some(row => row.department_id === coord?.id);
   const fijUser = coordination ? {...user,roles:[...getRoles(user),'coordination_fij']} : user;
-  const fijs = await entities.FIJ.list();
+  const linkedFijMembers=await entities.FijMember.list(null,100000);
+  const fijs = (await entities.FIJ.list()).map(f=>withFijPillars(f,linkedFijMembers));
   const accessibleFij = id => fijs.find(row => row.id === id);
   const managed = id => departmentManager(user,id,myMemberships);
   const programVisible = program => program && program.status === 'published' && (program.is_public || !program.assigned_roles?.length || program.assigned_roles.includes('all') || program.assigned_roles.some(role => getRoles(user).includes(role) || getRoles(user).some(ownRole => role === `star_${ownRole}`)));
@@ -48,12 +49,12 @@ export async function executeEntity({ entity, method, args, user, scope }) {
     if (entity === 'TrainingProgram') return programVisible(row);
     if (entity === 'TrainingModule') return programVisible(programs.find(p => p.id === row.program_id));
     if (entity === 'StarResource' || entity === 'StarProduct') return row.is_active !== false;
-    if (entity === 'FIJ') return canReadFijV2(fijUser,row);
+    if (entity === 'FIJ') return canReadFijV2(fijUser,accessibleFij(row.id)||row);
     if (fijChildren.has(entity)) {
       const fij = accessibleFij(row.fij_id || row.source_fij_id || row.fij_source_id || row.fij_house_id);
-      const pilot = fijs.some(f => isPilotOfFij(user,f));
+      const pilot = fijs.some(f => canOperateFij(user,f));
       if (entity === 'FijDocument') return coordination || (pilot && ['all_fij','pilots'].includes(row.visibility)) || (isBureauLike(user) && row.visibility === 'direction');
-      if (entity === 'FijCommunication') return coordination || (pilot && row.status === 'sent' && (row.target_scope === 'all_pilots' || (row.target_scope === 'specific_fij' && fijs.some(f => isPilotOfFij(user,f) && row.target_fij_ids?.includes(f.id)))));
+      if (entity === 'FijCommunication') return coordination || (pilot && row.status === 'sent' && (row.target_scope === 'all_pilots' || (row.target_scope === 'specific_fij' && fijs.some(f => canOperateFij(user,f) && row.target_fij_ids?.includes(f.id)))));
       if (entity === 'FijMemberNote') return canReadMemberNotes(fijUser,fij,row);
       if (entity === 'FijMember' || entity === 'FijParticipant') return canReadFijMembers(fijUser,fij);
       if (!fij) return coordination;
@@ -63,7 +64,7 @@ export async function executeEntity({ entity, method, args, user, scope }) {
   };
   const permittedEntity = personalEntities.has(entity) || catalog.has(entity) || fijChildren.has(entity) || ['User','Department','DepartmentMember','DeptMessage','DepartmentReport','FIJ','Post','PostComment','PostReaction'].includes(entity);
   if (!administrator && !permittedEntity) reject();
-  const project = row => entity === 'User' && !administrator && row.id !== user.id ? select(row,['id','first_name','last_name','full_name','photo_url','role','roles','badges','account_status']) : row;
+  const project = row => entity === 'FIJ' ? (accessibleFij(row.id)||row) : entity === 'User' && !administrator && row.id !== user.id ? select(row,['id','first_name','last_name','full_name','photo_url','role','roles','badges','account_status']) : row;
   if (['list','filter'].includes(method)) {
     const [query, sort, limit, skip] = method === 'filter' ? args : [{}, ...args];
     const options = sort && typeof sort === 'object' ? sort : {};
@@ -73,12 +74,17 @@ export async function executeEntity({ entity, method, args, user, scope }) {
     return filterSensitiveRead(entities,user,entity,rows.filter(canRead).slice(offset,offset+take).map(project));
   }
   if (method === 'get') { const row=await entities[entity].get(args[0]); if(!canRead(row))reject(); return filterSensitiveRead(entities,user,entity,project(row)); }
+  if (['FijEvangelization','FijIntegration','FijPresenceReport','FijServiceProgram','FijSummaryReport','GovernanceReport','GovernanceDecision'].includes(entity)) reject('Utiliser le parcours de travail dédié',403);
   if (['bulkCreate','deleteMany'].includes(method)) { if(!administrator)reject(); return entities[entity][method](...args); }
   const old = method === 'create' ? null : await entities[entity].get(args[0]);
   const input = {...(method === 'create' ? args[0] : args[1])};
   const target = {...old,...input};
   if(entity==='AttendanceResponse' && ['create','update'].includes(method) && !await visibleEvent(await entities.Event.get(target.event_id),user))reject('Programme non accessible',403);
   if(entity==='User' && Object.hasOwn(input,'ejp_permissions'))reject('Utiliser la gestion nominative des habilitations');
+  if(entity==='FijMember' && old?.is_pillar && Object.hasOwn(input,'is_active') && !coordination && !isPilotOfFij(user,accessibleFij(old.fij_id)))reject('La désactivation d’un pilier est réservée au pilote ou à la coordination');
+  if(entity==='FijMember' && ['user_id','is_pillar','servir_stage','servir_history','responsibility'].some(k=>Object.hasOwn(input,k)))reject('Utiliser la fiche membre de l’espace FIJ');
+  if(entity==='FIJ' && ['pilot_member_id','copilot_member_id','canonical_team','team_history','pillar_user_ids'].some(k=>Object.hasOwn(input,k)))reject('Utiliser la désignation par la coordination');
+  if(entity==='FIJ' && method==='update' && old?.canonical_team && ['pilot_user_id','copilot_user_id','co_pilot_user_ids'].some(k=>Object.hasOwn(input,k)))reject('Utiliser la désignation par la coordination');
   if (!administrator || self) {
     if (personalEntities.has(entity)) {
       if (old && !owns(user,old)) reject();
@@ -104,10 +110,10 @@ export async function executeEntity({ entity, method, args, user, scope }) {
       if(!isBureauLike(user) && !myMemberships.some(m=>m.department_id===target.department_id))reject();
       if(old && !owns(user,old) && !managed(old.department_id))reject();
     } else if (entity === 'DepartmentReport') { if(!managed(target.department_id))reject(); }
-    else if (entity === 'FIJ') { if(!coordination || (method==='delete' && !getRoles(user).includes('bergere')))reject(); }
+    else if (entity === 'FIJ') { const metadata=['name','meeting_day','meeting_time','address','description','city','campus'];if(!coordination && !(method==='update' && canOperateFij(user,accessibleFij(old.id)||old) && Object.keys(input).every(k=>metadata.includes(k))))reject();if(method==='delete' && !getRoles(user).includes('bergere'))reject();if(!coordination&&['pilot_user_id','copilot_user_id','co_pilot_user_ids'].some(k=>Object.hasOwn(input,k)))reject(); }
     else if (fijChildren.has(entity)) {
       const fij=accessibleFij(target.fij_id || target.source_fij_id || target.fij_source_id || target.fij_house_id);
-      if(!coordination && (!isPilotOfFij(user,fij) || (old && !canRead(old))))reject();
+      if(!coordination && (!canOperateFij(user,fij) || (old && !canRead(old))))reject();
       if(!coordination && (method==='delete' || ['validated','approved','rejected'].includes(input.status) || input.validated_by || input.validated_by_id))reject();
     } else reject();
     for(const key of ['id','created_by','created_by_id','created_date','roles','role','badges','author_id','author_name','author_photo','author_role'])delete input[key];

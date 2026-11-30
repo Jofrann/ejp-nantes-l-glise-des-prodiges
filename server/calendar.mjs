@@ -455,6 +455,14 @@ export async function executeCalendarOperation(name, body, user) {
     if (new Date(row.date + "T12:00:00Z").getUTCDay() === 0)
       sundays.add(row.date);
   }
+  // FIJ service assignments are private projections over their original records.
+  const familyPrograms=await entities.FijServiceProgram.filter({user_id:user.id},null,100000);
+  const activeFijIds=new Set((await entities.FIJ.list(null,100000)).filter(f=>f.is_active!==false).map(f=>f.id));
+  for(const program of familyPrograms){
+    if(program.status==='cancelled'||!activeFijIds.has(program.fij_id)||!program.date||program.date<from||program.date>to)continue;
+    events.push({id:'fij-service:'+program.id,title:(program.fij_name||'FIJ')+' · '+program.title,description:'Votre service : '+program.service,event_type:'service',event_date:program.date,event_time:'',end_time:'',is_public:false,is_active:true,presence_mode:'informative',_derived:true,_scope:'service'});
+    if(new Date(program.date+'T12:00:00Z').getUTCDay()===0)sundays.add(program.date);
+  }
   const settings = await calendarSettings(),
     meetings = await entities.StarsMeeting.list(null, 100000);
   for (const date of sundays)
@@ -529,6 +537,9 @@ async function deliverStarsNotifications() {
         )
         .map((a) => a.user_id),
     );
+    const familyPrograms=await entities.FijServiceProgram.filter({date:meeting.event_date},null,100000);
+    const activeFijIds=new Set((await entities.FIJ.list(null,100000)).filter(f=>f.is_active!==false).map(f=>f.id));
+    for(const program of familyPrograms)if(program.user_id&&program.status!=='cancelled'&&activeFijIds.has(program.fij_id)&&users.some(u=>u.id===program.user_id&&u.account_status==='active'))recipients.add(program.user_id);
     const key = createHash("sha256")
       .update(meeting.id + ":" + meeting.meet_url)
       .digest("hex");
