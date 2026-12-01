@@ -27,6 +27,9 @@
     "meal_count": {
       "type": "number"
     },
+    "follow_up_actions": {
+      "type": "string"
+    },
     "observations": {
       "type": "string"
     },

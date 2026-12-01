@@ -913,7 +913,7 @@ export default function FijLightWorkspace({ coordination = false }) {
                               (s) => s === "present",
                             ).length
                           }{" "}
-                          présents · {r.guests?.length || 0} invités
+                          présents
                         </span>
                         <span>
                           {r.status === "submitted" ? "Envoyé" : "Brouillon"} ↗
@@ -1362,28 +1362,16 @@ export default function FijLightWorkspace({ coordination = false }) {
                       </select>
                     </Field>
                   ))}
-                <Field label="Invités présents · un nom par ligne">
-                  <Textarea
-                    value={draft.guest_text || ""}
-                    disabled={!editableReport}
-                    onChange={(e) => set("guest_text", e.target.value)}
-                  />
-                </Field>
-                <Field label="Participants au repas · facultatif">
-                  <Input
-                    type="number"
-                    min="0"
-                    value={draft.meal_count ?? ""}
-                    disabled={!editableReport}
-                    onChange={(e) => set("meal_count", e.target.value)}
-                  />
-                </Field>
                 <Field label="Observations">
                   <Textarea
                     value={draft.observations || ""}
                     disabled={!editableReport}
                     onChange={(e) => set("observations", e.target.value)}
                   />
+                </Field>
+                <Field label="Actions à suivre · facultatif">
+                  <Textarea value={draft.follow_up_actions || ""} disabled={!editableReport}
+                    maxLength={5000} onChange={(e) => set("follow_up_actions", e.target.value)} />
                 </Field>
                 {editableReport && (
                   <Field label="Action">
