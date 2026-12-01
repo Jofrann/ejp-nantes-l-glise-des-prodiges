@@ -364,7 +364,7 @@ export default function FijLightWorkspace({ coordination = false }) {
     <section className="fl-card">
       <div className="fl-section-head">
         <h2>Les personnes accompagnées</h2>
-        {canEdit && tab === "activities" && activity === "accompaniment" && (
+        {fij && canEdit && (
           <Button
             onClick={() =>
               begin("member", {
@@ -374,7 +374,7 @@ export default function FijLightWorkspace({ coordination = false }) {
               })
             }
           >
-            Ajouter une personne
+            Ajouter une personne accompagnée
           </Button>
         )}
       </div>
