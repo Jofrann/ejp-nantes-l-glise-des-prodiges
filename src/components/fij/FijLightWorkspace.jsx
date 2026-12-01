@@ -1,9 +1,10 @@
+import {WorkspaceTabs} from '../layouts/AssignedShell';
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import FijPageShell from "./FijPageShell";
-import { useAuth } from "@/lib/AuthContext";
-import { isAdmin } from "@/lib/permissions";
+
+
 import { useFijData } from "@/hooks/useFijData";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -102,8 +103,8 @@ function Metrics({
   );
 }
 export default function FijLightWorkspace({ coordination = false }) {
-  const { user } = useAuth();
-  const administrator = isAdmin(user);
+
+
   const context = useFijData(),
     [params, setParams] = useSearchParams();
   const selected = params.get("fij_id") || "",
@@ -487,7 +488,7 @@ export default function FijLightWorkspace({ coordination = false }) {
             </Field>
           )}
         </div>
-        <nav className="fl-tabs" aria-label="Espace FIJ">
+        <WorkspaceTabs><nav className="fl-tabs" aria-label="Espace FIJ">
           {tabs.map(([key, label]) => (
             <button
               key={key}
@@ -497,7 +498,7 @@ export default function FijLightWorkspace({ coordination = false }) {
               {label}
             </button>
           ))}
-        </nav>
+        </nav></WorkspaceTabs>
         {notice && (
           <p className="fl-notice" role="status">
             {notice}
@@ -842,7 +843,7 @@ export default function FijLightWorkspace({ coordination = false }) {
                   objectifs n’ont pas encore été renseignés ; aucune comparaison
                   attendu / réel n’est calculée.
                 </p>
-                {coordination && <Link to="/app/responsabilites/fij-coordination/reporting">Consulter le reporting existant →</Link>}
+
               </section>
             )}
             {tab === "report" && (
@@ -985,45 +986,7 @@ export default function FijLightWorkspace({ coordination = false }) {
             )}
           </>
         )}
-        {administrator && <details className="fl-tools">
-          <summary>Tous les outils existants</summary>
-          <div>
-            {(coordination
-              ? [
-                  ["registre", "Registre"],
-                  ["reporting", "Reporting détaillé"],
-                  ["cr-jeudi", "Comptes rendus historiques"],
-                  ["relances", "Relances"],
-                  ["transferts", "Transferts"],
-                  ["pilotes", "Pilotes"],
-                  ["communications", "Communications"],
-                  ["documents", "Documents"],
-                  ["ouvertures", "Ouvertures"],
-                  ["consecrations", "Consécrations"],
-                  ["pause", "Pauses"],
-                  ["alertes", "Alertes"],
-                ]
-              : [
-                  ["mes-fij", "Mes FIJ · détail historique"],
-                  ["cr", "Comptes rendus historiques"],
-                  ["communications", "Communications"],
-                  ["documents", "Documents"],
-                  ["alertes", "Alertes"],
-                ]
-            ).map(([path, label]) => (
-              <Link
-                key={path}
-                to={
-                  "/app/responsabilites/" +
-                  (coordination ? "fij-coordination/" : "fij-pilote/") +
-                  path
-                }
-              >
-                {label} →
-              </Link>
-            ))}
-          </div>
-        </details>}
+
       </div>
       <Dialog
         open={Boolean(editing)}

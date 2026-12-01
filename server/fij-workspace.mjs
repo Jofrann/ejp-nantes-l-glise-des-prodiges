@@ -43,7 +43,7 @@ export async function executeFijWorkspace(name,body,user){
   const coordinatorIds=new Set(ctx.memberships.filter(m=>active(m)&&ctx.departments.some(d=>d.slug==='coordination-fij'&&d.is_active!==false&&d.id===m.department_id)).map(m=>m.user_id));
   const enriched=ctx.visible.map(f=>{const stats=countTotals(members.filter(m=>m.fij_id===f.id),evangelizations.filter(m=>m.fij_id===f.id),integrations.filter(m=>m.fij_id===f.id));return {...f,metrics:stats,evangelized:stats.evangelized,accompanied:stats.accompanying,integrations:stats.integrated};});
   const selectedMembers=operational?readableMembers.map(m=>({...m,responsibility:responsibility(fij||ctx.visible.find(f=>f.id===m.fij_id),m),coordination_member:coordinatorIds.has(m.user_id)||users.some(u=>u.id===m.user_id&&getRoles(u).some(r=>['coordination_fij','referent_fij'].includes(r)))})):[];
-  const myResponsibilities=members.filter(m=>m.user_id===user.id&&visibleIds.has(m.fij_id)&&m.is_active!==false).map(m=>({fij_id:m.fij_id,responsibility:responsibility(fijs.find(f=>f.id===m.fij_id),m)}));
+  const myResponsibilities=members.filter(m=>m.user_id===user.id&&visibleIds.has(m.fij_id)&&m.is_active!==false).map(m=>({fij_id:m.fij_id,responsibility:responsibility(ctx.visible.find(f=>f.id===m.fij_id),m)}));
   for(const family of ctx.visible){
    if(family.pilot_user_id===user.id&&!myResponsibilities.some(row=>row.fij_id===family.id&&row.responsibility==='Pilote'))myResponsibilities.push({fij_id:family.id,responsibility:'Pilote'});
    if((family.copilot_user_id===user.id||(!family.canonical_team&&(family.co_pilot_user_ids||[]).includes(user.id)))&&!myResponsibilities.some(row=>row.fij_id===family.id&&row.responsibility==='Copilote'))myResponsibilities.push({fij_id:family.id,responsibility:'Copilote'});

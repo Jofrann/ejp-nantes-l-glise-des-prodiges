@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Outlet, Navigate, Link, useLocation } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import StarLayout from './StarLayout';
+import AssignedShell, {pilot,coord,governance,management} from './AssignedShell';
+import GovernanceWorkspace from '../governance/GovernanceWorkspace';
 import { isAuthConfigured } from '@/lib/ejpAuth';
-import { isAdmin } from '@/lib/permissions';
+import { isAdmin, isBureauLike } from '@/lib/permissions';
 
 function NoAssignedWorkspace() {
   return <main className="min-h-screen bg-[#f6f7f6] text-[#192f41] grid place-items-center px-6">
@@ -34,7 +35,7 @@ export default function RoleLayout() {
   useEffect(() => {
     let active = true;
     if (!user?.id || user.first_login || isAdmin(user)) {
-      setPrivateAccess({ loading: false, pilot: false, coordination: false, governance: false });
+      
       return () => { active = false; };
     }
     Promise.allSettled([
@@ -48,7 +49,7 @@ export default function RoleLayout() {
         loading: false,
         pilot: roles.some(row => ['Pilote', 'Copilote', 'Pilier'].includes(row.responsibility)),
         coordination: fij.access?.coordination === true,
-        governance: governanceResult.status === 'fulfilled',
+        governance: isBureauLike(user) && governanceResult.status === 'fulfilled',
       });
     });
     return () => { active = false; };
@@ -80,10 +81,14 @@ export default function RoleLayout() {
       || (privateAccess.coordination && location.pathname === '/app/responsabilites/fij-coordination')
       || (privateAccess.pilot && location.pathname === '/app/responsabilites/fij-pilote');
     if (!allowed) return landing ? <Navigate to={landing} replace /> : <NoAssignedWorkspace />;
-    return <Outlet />;
+
   }
 
-  return <StarLayout user={user}><Outlet /></StarLayout>;
+  const path = location.pathname;
+  if (isAdmin(user) && ![pilot,coord,governance].includes(path) && !management.some(([to])=>path===to || path.startsWith(to+'/'))) return <Navigate to="/app/admin" replace/>;
+  return <AssignedShell user={user} access={privateAccess}>{path===governance
+    ? <GovernanceWorkspace key={location.search} requestedMode={new URLSearchParams(location.search).get('espace')}/>
+    : <Outlet/>}</AssignedShell>;
 }
 
 function landingForAccess(access) {
