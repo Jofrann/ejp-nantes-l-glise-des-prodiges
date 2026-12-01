@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import FijPageShell from "./FijPageShell";
+import { useAuth } from "@/lib/AuthContext";
+import { isAdmin } from "@/lib/permissions";
 import { useFijData } from "@/hooks/useFijData";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -100,6 +102,8 @@ function Metrics({
   );
 }
 export default function FijLightWorkspace({ coordination = false }) {
+  const { user } = useAuth();
+  const administrator = isAdmin(user);
   const context = useFijData(),
     [params, setParams] = useSearchParams();
   const selected = params.get("fij_id") || "",
@@ -454,6 +458,7 @@ export default function FijLightWorkspace({ coordination = false }) {
       breadcrumbLabel={coordination ? "Coordination FIJ" : "Pilote FIJ"}
       visualDashboard
       requiredRoles={coordination ? ["coordination"] : null}
+      minimalWorkspace
     >
       <div className="fij-light">
         <div className="fl-title">
@@ -837,9 +842,7 @@ export default function FijLightWorkspace({ coordination = false }) {
                   objectifs n’ont pas encore été renseignés ; aucune comparaison
                   attendu / réel n’est calculée.
                 </p>
-                <Link to="/app/responsabilites/fij-coordination/reporting">
-                  Consulter le reporting existant →
-                </Link>
+                {coordination && <Link to="/app/responsabilites/fij-coordination/reporting">Consulter le reporting existant →</Link>}
               </section>
             )}
             {tab === "report" && (
@@ -982,7 +985,7 @@ export default function FijLightWorkspace({ coordination = false }) {
             )}
           </>
         )}
-        <details className="fl-tools">
+        {administrator && <details className="fl-tools">
           <summary>Tous les outils existants</summary>
           <div>
             {(coordination
@@ -1020,7 +1023,7 @@ export default function FijLightWorkspace({ coordination = false }) {
               </Link>
             ))}
           </div>
-        </details>
+        </details>}
       </div>
       <Dialog
         open={Boolean(editing)}

@@ -3,6 +3,8 @@ import { Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { AlertTriangle } from "lucide-react";
 import PageBreadcrumb from "@/components/navigation/PageBreadcrumb";
+import { isAdmin } from "@/lib/permissions";
+import { useAuth } from "@/lib/AuthContext";
 
 // Navigation par rôle — chaque rôle a son propre espace
 export const PILOTE_NAV = [
@@ -79,8 +81,11 @@ export function RoleShell({
   requiredRoles = null,
   breadcrumbLabel = null,
   visualDashboard = false,
+  minimalWorkspace = false,
 }) {
   const location = useLocation();
+  const { user } = useAuth();
+  const administrator = isAdmin(user);
 
   // Dérive la navigation de la route, pas du rôle utilisateur.
   // Permet à la direction d'utiliser l'espace coordination avec la bonne navigation.
@@ -112,7 +117,7 @@ export function RoleShell({
         : "← FIJ";
 
   // Le contrôle d'accès utilise le rôle réel de l'utilisateur
-  const hasAccess = !requiredRoles || requiredRoles.includes(role);
+  const hasAccess = !requiredRoles || requiredRoles.includes(role) || administrator;
 
   if (!hasAccess) {
     return (
@@ -137,7 +142,7 @@ export function RoleShell({
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* Header sticky avec navigation */}
-      <div
+      {!minimalWorkspace && <div
         className={`app-section-header sticky z-30 bg-card/90 backdrop-blur-md border-b border-border ${visualDashboard ? "fij-dashboard-header" : ""}`}
       >
         <div
@@ -146,9 +151,6 @@ export function RoleShell({
           {/* Fil d'Ariane */}
           <PageBreadcrumb
             items={[
-              { label: "Tableau de bord", to: "/app" },
-              { label: "Ministères", to: "/app/departements" },
-              { label: "FIJ", to: "/app/responsabilites" },
               { label: breadcrumbLabel || title, to: location.pathname },
             ]}
             backTo={hubPath}
@@ -156,7 +158,7 @@ export function RoleShell({
             rightAction={actions}
           />
           {/* Navigation horizontale scrollable */}
-          {navItems.length > 0 && (
+          {administrator && navItems.length > 0 && (
             <details
               className={visualDashboard ? "fij-section-menu" : "contents"}
               open={visualDashboard ? undefined : true}
@@ -192,11 +194,11 @@ export function RoleShell({
             </details>
           )}
         </div>
-      </div>
+      </div>}
 
       {/* Contenu */}
       <div
-        className={`${visualDashboard ? "max-w-[1440px] sm:px-7 lg:px-9" : "max-w-4xl"} mx-auto px-4 py-6 pb-24`}
+        className={`${visualDashboard ? "max-w-[1440px] sm:px-7 lg:px-9" : "max-w-4xl"} mx-auto px-4 ${minimalWorkspace ? "py-4 pb-8" : "py-6 pb-24"}`}
       >
         <motion.div
           initial={visualDashboard ? false : { opacity: 0, y: 8 }}

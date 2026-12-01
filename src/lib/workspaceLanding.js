@@ -1,7 +1,8 @@
 import { base44 } from "@/api/base44Client";
-import { isBureauLike } from "./permissions";
+import { isAdmin, isBureauLike } from "./permissions";
 import { canViewAllEJPData } from "./ejpAccess";
 export async function workspaceLanding(user) {
+  if (isAdmin(user)) return "/app/admin";
   if (isBureauLike(user) && canViewAllEJPData(user)) return "/app/pilotage";
   try {
     const { data } = await base44.functions.invoke("getFijWorkspace");
@@ -19,7 +20,7 @@ export async function workspaceLanding(user) {
     )
       return "/app/responsabilites/fij-pilote";
   } catch {
-    /* Les autres serviteurs conservent leur bureau habituel. */
+    /* Les comptes sans espace FIJ configuré n'affichent pas l'ancien bureau STAR. */
   }
   return "/app";
 }

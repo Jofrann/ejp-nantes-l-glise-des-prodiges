@@ -8,8 +8,8 @@ const text=(value,limit=8000)=>String(value??'').trim().slice(0,limit);
 const day=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(new Date(value+'T12:00:00Z').getTime())&&new Date(value+'T12:00:00Z').toISOString().slice(0,10)===value;
 const latestDecision=(decisions,id)=>decisions.filter(d=>d.report_id===id).sort((a,b)=>b.created_date.localeCompare(a.created_date))[0];
 export async function executeGovernanceOperation(name,body,user){
- if(user?.account_status!=='active'||user.first_login||!canViewAllEJPData(user))fail(403,'Habilitation de lecture globale requise');
- const manage=hasEJPGrant(user,'canManagePilotageDecisions')&&isBureauLike(user);
+ if(user?.account_status!=='active'||user.first_login||(!isAdmin(user)&&!canViewAllEJPData(user)))fail(403,'Habilitation de lecture globale requise');
+ const manage=isAdmin(user)||(hasEJPGrant(user,'canManagePilotageDecisions')&&isBureauLike(user));
  const authority=isAdmin(user)||hasRole(user,'bergere')||hasBadge(user,'BERGERE');
  const arbitrate=manage&&authority;
  if(name==='getGovernanceWorkspace'){

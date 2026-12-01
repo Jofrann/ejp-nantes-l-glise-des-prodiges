@@ -10,6 +10,8 @@ import {
   AlertCircle as AlertIcon, CheckSquare
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { isAdmin } from '@/lib/permissions';
 import { PILOTAGE_TABS } from '@/lib/pilotageConstants';
 import PilotageOverviewTab from '@/components/pilotage/PilotageOverviewTab';
 import LeaderDataBrowser from '@/components/pilotage/LeaderDataBrowser';
@@ -25,6 +27,8 @@ const ICON_MAP = {
 };
 
 export default function Pilotage() {
+  const { user } = useAuth();
+  const administrator = isAdmin(user);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
@@ -110,7 +114,7 @@ export default function Pilotage() {
   return (
     <div className={`workspace-page min-h-screen bg-background text-foreground ${activeTab === 'governance' ? 'governance-page' : ''}`}>
       {/* Header fixe */}
-      <div className="app-section-header sticky z-30 bg-card/80 backdrop-blur-md border-b border-border">
+      {(activeTab !== 'governance' || administrator) && <div className="app-section-header sticky z-30 bg-card/80 backdrop-blur-md border-b border-border">
         <div className="max-w-6xl mx-auto px-4">
           {/* Breadcrumb */}
           <div className="flex items-center gap-2 py-2">
@@ -175,7 +179,7 @@ export default function Pilotage() {
           </div>
           </details>
         </div>
-      </div>
+      </div>}
 
       {/* Contenu principal */}
       <div className="relative max-w-6xl mx-auto pb-20">
